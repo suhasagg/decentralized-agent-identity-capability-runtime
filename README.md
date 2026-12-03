@@ -3706,4 +3706,82 @@ regional PDP = low-latency authorization plane
 gateway = enforcement plane
 ```
 
+## Microsoft / Azure engineering — repository-specific visual gallery
 
+**Entra-compatible multi-agent delegation and proof-carrying authority.** Reuse signed root delegation, attenuated child capabilities, signature/provenance verification, resource/action/audience restrictions and tool gateway. Application capabilities are distinct from Entra access tokens.
+
+Independent proposed adaptations; no claim of live Microsoft integration, internal architecture, certification or measured results.
+
+### 01. Human root authority binding
+
+![decentralized-agent-identity-capability-runtime: Human root authority binding](docs/graphics/microsoft-azure/01-human-root-authority-binding.svg)
+
+**Concept and step-by-step workflow:** Authenticate user and verify tenant/audience, issue application root grant scoped to approved goal, tool and resource. Sign capability separately from OAuth token.
+
+**Diagram reading guide:** Entra user → Verified identity claims; Verified identity claims → Application root grant; Application root grant → Signed capability; Signed capability → Agent A. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Map trusted Entra identity to existing root authority contract; keep signing key in controlled broker and validate issuer/audience separately.
+
+**Expected outputs, failure handling and validation:** Forged identity or expanded root scope denied; never copy broad OAuth scope into arbitrary delegation.
+
+### 02. Attenuated multi-agent delegation
+
+![decentralized-agent-identity-capability-runtime: Attenuated multi-agent delegation](docs/graphics/microsoft-azure/02-attenuated-multi-agent-delegation.svg)
+
+**Concept and step-by-step workflow:** At each hop intersect requested scope with parent grant, preserve root provenance, expiry and hop limit, validate signature chain before protected action.
+
+**Diagram reading guide:** Root capability → Agent A scope; Agent A scope → Agent B narrower scope; Agent B narrower scope → Agent C narrower scope; Agent C narrower scope → Proof-chain verification. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Reuse existing delegation/runtime and signed capability logic; add workload identity bindings for Microsoft Agent Framework or hosted agents.
+
+**Expected outputs, failure handling and validation:** Reject scope widening, invalid parent and expired chain; no ambient authority from agent name.
+
+### 03. Audience and resource enforcement
+
+![decentralized-agent-identity-capability-runtime: Audience and resource enforcement](docs/graphics/microsoft-azure/03-audience-and-resource-enforcement.svg)
+
+**Concept and step-by-step workflow:** Verify intended audience, exact target resource and action against proof chain; evaluate current permissions separately before issuing tool credential.
+
+**Diagram reading guide:** Delegated capability → Tool audience; Delegated capability → Graph resource ID; Tool audience → Action restriction; Graph resource ID → Action restriction; Action restriction → Gateway verdict. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Use existing gateway validation and register approved M365 capability IDs; Graph token acquired only at governed adapter.
+
+**Expected outputs, failure handling and validation:** Wrong resource, tool audience and substituted action denied before execution.
+
+### 04. Revocation and expiry propagation
+
+![decentralized-agent-identity-capability-runtime: Revocation and expiry propagation](docs/graphics/microsoft-azure/04-revocation-and-expiry-propagation.svg)
+
+**Concept and step-by-step workflow:** Track parent-child provenance, re-evaluate grant status and expiry at every protected invocation; revoke descendants or require new grant when root authority changes.
+
+**Diagram reading guide:** Parent grant revoked → Find descendant capabilities; Find descendant capabilities → Invalidate active scope; Invalidate active scope → Gateway recheck; Gateway recheck → Deny or reauthorize. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Extend current capability runtime with revocation lookup and cache invalidation where needed; integrate Entra identity changes through verified signals.
+
+**Expected outputs, failure handling and validation:** Test stale cached grant and delayed revocation; fail closed if authoritative status unavailable.
+
+### 05. Cryptographic audit lineage
+
+![decentralized-agent-identity-capability-runtime: Cryptographic audit lineage](docs/graphics/microsoft-azure/05-cryptographic-audit-lineage.svg)
+
+**Concept and step-by-step workflow:** Record proof IDs, policy version, canonical action digest and observed outcome without storing raw secrets. Reconstruct original authority for review.
+
+**Diagram reading guide:** Signed delegation → Policy decision; Policy decision → Action digest; Action digest → Result evidence; Result evidence → Audit graph. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Reuse signed provenance and audit contract; optional Azure Key Vault signing/immutable storage deployment requires separate key and retention design.
+
+**Expected outputs, failure handling and validation:** Test tampered proof and missing parent; no claim of immutable cloud audit until configured.
+
+### 06. Delegation adversarial tests
+
+![decentralized-agent-identity-capability-runtime: Delegation adversarial tests](docs/graphics/microsoft-azure/06-delegation-adversarial-tests.svg)
+
+**Concept and step-by-step workflow:** Evaluate legitimate attenuated delegations and adversarial variants, verify deterministic policy and absence of unauthorized tool effects.
+
+**Diagram reading guide:** Synthetic proof chain → Signature tampering; Synthetic proof chain → Scope widening; Synthetic proof chain → Expiry and replay; Signature tampering → Gateway verdict; Scope widening → Gateway verdict; Expiry and replay → Gateway verdict. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Extend current tests with mocked Entra claims and Microsoft resource capability manifests; test application proof separately from OAuth.
+
+**Expected outputs, failure handling and validation:** No Microsoft identity certification; record refusal and residual trust assumptions.
+
+References: [Microsoft identity platform](https://learn.microsoft.com/en-us/entra/identity-platform/) · [Foundry Agent Service](https://learn.microsoft.com/en-us/azure/foundry/agents/overview) · [Azure Monitor](https://learn.microsoft.com/en-us/azure/azure-monitor/overview).
